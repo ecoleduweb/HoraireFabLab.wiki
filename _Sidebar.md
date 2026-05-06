@@ -13,4 +13,4 @@
 ## ⌚ Gestion et validation des données peu intuitives
 - [Temps (dates et heures)](Gestion-du-temps-dans-l'API)
 - [Serialisation Django](le-serializer-dans-l-API)
-- [Validation de Formulaire avec Felte + Yup (Svelte 5)](le-serializer-dans-l-API)
+- [Validation de Formulaire avec Felte + Yup (Svelte 5)](Validation-de-Formulaire-avec-Felte---Yup)
