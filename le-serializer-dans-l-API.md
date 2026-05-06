@@ -67,46 +67,11 @@ La méthode to_internal_value permet de valider et de nettoyer les données entr
 
 - Elle vérifie ensuite que le champ name est bien une string, puis applique sanitize(), une fonction utilitaire du projet qui supprime les balises HTML et les scripts malveillants (XSS),avant la sauvegarde en base de données.
 
-**2. Utilisation dans event_service.py**
-
-Dans le service, on utilise EventSerializer uniquement pour formater la sortie, convertir un objet Python en dict JSON-compatible afin que la vue puisse retourner une réponse lisible par l'API.
 
 
-``` 
-def update_event(self,event: Event)-> dict:
+**2. Utilisation dans la vue event_controller.py**
 
-        if event.event_date< date.today():
-            raise ValidationError({
-                "detail": "La date de l'évènement ne peut pas être dans le passé."
-            })
-
-        if self.repo.has_booked_slots_for_event(event.id):
-            raise ValidationError({
-                "detail": "Modification impossible: des inscriptions existent déjà."
-            })
-
-        try:
-            event = self.repo.update_event(event)
-        except IntegrityError as err:
-            raise ValidationError({
-                "event_date": "Un évènement existe déjà pour cette date."
-            }) from err
-        return EventSerializer(event).data
-```
-
-Ici le serializer ne valide rien. On ne passe pas data=, on passe directement l'objet Python. Il sert uniquement à la conversion.
-
-Lorsqu'on veut retourner une liste, on utilise many=True pour sérialiser plusieurs objets à la fois :
-
-      def get_all_events(self)-> list:
-        events= self.repo.get_all_events()
-        return EventSerializer(events, many=True).data
-
-Sans many=True, le serializer s'attend à un seul objet. Avec many=True, il itère sur la liste et retourne une liste de dictionnaires JSON.
-
-**3. Utilisation dans la vue event_controller.py**
-
-Dans la vue, le serializer joue le rôle inverse il valide les données entrantes envoyées par le client avant de les transmettre au service.
+Dans la vue, le serializer joue deux rôles : valider les données entrantes et formater les données sortantes.
 
 ```
 @api_view(["PUT"])
@@ -128,6 +93,8 @@ def update_event(request, event_id):
 
 Cette méthode gère la modification d'un événement via l'API
 
+ ****validation de l'entrée****
+
 - serializer = EventSerializer(data=request.data) : on passe data= pour indiquer qu'on reçoit des données entrantes du client (JSON). C'est ce data= qui distingue la désérialisation (validation) de la sérialisation (formatage).
 
 - serializer.is_valid(raise_exception=True) : déclenche toutes les validations définies dans le serializer. Si une donnée est invalide, une erreur 400 est automatiquement retournée au client sans aller plus loin.
@@ -136,10 +103,31 @@ Cette méthode gère la modification d'un événement via l'API
 
 - event.id = event_id : l'id ne fait pas partie des données envoyées par le client (il vient de l'URL). On l'assigne manuellement ici pour que le service sache quel événement modifier.
 
-- result = service.update_event(event) : le service exécute la logique métier et retourne un dict JSON-compatible (sérialisé via EventSerializer(event).data).
+ ****Formatage de la sortie****
+
+- result = service.update_event(event) :le service exécute la logique métier et retourne un objet Python.
 
 - return Response(result, status=status.HTTP_200_OK) : retourne la réponse JSON au client.
 
+Pour retourner une liste, on utilise many=True :
+ ```
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+
+def get_events(request):
+    try:
+        events = service.get_all_events()
+        serializer = EventSerializer(events, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+    except ValidationError as e:
+        return Response(e.detail, status=status.HTTP_400_BAD_REQUEST)
+    except Exception:
+        logger.exception("Erreur inattendue dans get_events")
+        return Response({"detail": "Erreur interne du serveur."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+```
+Sans many=True, le serializer s'attend à un seul objet. Avec many=True, il itère sur la liste et retourne une liste de dictionnaires JSON.
+
 ## Conclusion
 
-Le serializer est donc bien plus qu'un simple convertisseur JSON. Il centralise trois responsabilités importantes : la validation des données entrantes, la sécurisation via read_only et la sanitisation, et la conversion des objets Python en JSON pour les réponses API. Dans ce projet, on le retrouve à trois niveaux distincts : dans le fichier serializer pour la configuration, dans le service pour formater les sorties, et dans la vue pour valider les entrées chaque utilisation ayant un rôle précis et complémentaire.
+Le serializer est donc bien plus qu'un simple convertisseur JSON. Il centralise trois responsabilités importantes : la validation des données entrantes, la sécurisation via read_only et la sanitisation, et la conversion des objets Python en JSON pour les réponses API. Dans ce projet, on le retrouve à deux niveaux distincts : dans le fichier serializer pour la configuration, et dans le contrôleur pour valider les entrées et formater les sorties chaque utilisation ayant un rôle précis et complémentaire.
