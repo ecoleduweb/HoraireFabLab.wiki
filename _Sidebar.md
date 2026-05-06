@@ -10,7 +10,7 @@
     - [Outils selon le rôle](Ameliorations-Docker-Outils)
     - [Guide d'intégration](Ameliorations-Docker-Integration)
 
-## ⌚ Gestion et validation des données peu intuitives
+## ⌚ Gestion et validation des données
 - [Temps (dates et heures)](Gestion-du-temps-dans-l'API)
 - [Serialisation Django](le-serializer-dans-l-API)
 - [Validation de Formulaire avec Felte + Yup (Svelte 5)](Validation-de-Formulaire-avec-Felte---Yup)
