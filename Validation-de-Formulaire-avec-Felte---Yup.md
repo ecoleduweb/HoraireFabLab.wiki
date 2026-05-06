@@ -218,8 +218,8 @@ La page ne fait que charger les données et les passer au composant `Form`. **El
  
   // ── Créer le formulaire Felte
   // form      : action Svelte à mettre sur <form use:form>
-  // errors    → store réactif des erreurs par champ ($errors.clientFname)
-  // setFields → modifier un champ sans <input> (ex : slot radio)
+  // errors    : store réactif des erreurs par champ ($errors.clientFname)
+  // setFields : modifier un champ sans <input> (ex : slot radio)
   const { form, errors, setFields } = validateReservationForm(
     handleSubmit,
     reservationTemplate.generate()
@@ -269,19 +269,19 @@ Sans `setFields`, Felte ne saurait jamais que `slot` a été rempli et la valida
  
 ```
 Utilisateur remplit le formulaire
-        ↓
+        |
 Felte lit les valeurs via name=
-        ↓
+        |
 Clic sur "Soumettre" (type="submit")
-        ↓
+        |
 Felte appelle validate() → Yup vérifie toutes les règles
-        ↓
+        |
     ┌───────────────────────────────┐
-    │ Erreurs ?  →  $errors mis à   │
+    │ Erreurs ?  ->  $errors mis à   │
     │            jour, affichage    │
     │            des messages       │
     │                               │
-    │ Valide  ?  →  handleSubmit()  │
+    │ Valide  ?  ->  handleSubmit()  │
     │            appelé avec values │
     └───────────────────────────────┘
 ```
