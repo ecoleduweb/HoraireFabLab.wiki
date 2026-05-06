@@ -12,3 +12,4 @@
 
 ## ⌚ Gestion de données peu intuitives
 - [Temps (dates et heures)](Gestion-du-temps-dans-l'API)
+- [Serialisation Django](le-serializer-dans-l-API)
