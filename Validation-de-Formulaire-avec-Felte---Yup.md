@@ -53,7 +53,7 @@ export interface ReservationForm {
     clientPhone:     string;
     item:            string;
     itemDescription: string;
-    waiverAccepted:  boolean;
+    liabilityAccepted:  boolean;
     slot?:           TimeSlot;
 }
 ```
@@ -79,16 +79,46 @@ const schema = yup.object().shape({
         .required('Le prénom est requis.')
         .min(2, 'Minimum 2 caractères.'),
  
-    clientEmail: yup
+    clientLname: yup
         .string()
+        .trim()
+        .required('Le nom est requis.')
+        .min(2, 'Le nom doit comporter au moins 2 caractères.'),
+
+   clientEmail: yup
+        .string()
+        .trim()
         .required('Le courriel est requis.')
-        .email('Courriel invalide.'),
- 
-    waiverAccepted: yup
+        .matches(
+            /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
+            'Veuillez entrer une adresse courriel valide.'
+        ),
+
+    clientPhone: yup
+        .string()
+        .trim()
+        .optional()
+        .matches(
+            /^(1)?\d{10}$/,
+            'Le numéro doit contenir uniquement des chiffres (10 chiffres ou 11 avec le 1).'
+        ),
+
+    item: yup
+        .string()
+        .trim()
+        .required("La description de l'objet est requise.")
+        .min(3, "Veuillez décrire l'objet (min. 3 caractères)."),
+
+    itemDescription: yup
+        .string()
+        .trim()
+        .required('La description du bris est requise.')
+        .min(10, 'Veuillez décrire le bris (min. 10 caractères).')
+        .max(500, 'La description ne peut pas dépasser 500 caractères.'),
+
+    liabilityAccepted: yup
         .boolean()
-        .oneOf([true], 'Vous devez accepter la décharge.'),
- 
-    // ... autres champs
+        .oneOf([true], 'Vous devez accepter la décharge de responsabilité.'),
 })
  
 // ── 2. Fonction createForm
