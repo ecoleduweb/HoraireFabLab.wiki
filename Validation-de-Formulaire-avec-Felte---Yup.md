@@ -217,7 +217,7 @@ La page ne fait que charger les données et les passer au composant `Form`. **El
   }
  
   // ── Créer le formulaire Felte
-  // form      → action Svelte à mettre sur <form use:form>
+  // form      : action Svelte à mettre sur <form use:form>
   // errors    → store réactif des erreurs par champ ($errors.clientFname)
   // setFields → modifier un champ sans <input> (ex : slot radio)
   const { form, errors, setFields } = validateReservationForm(
