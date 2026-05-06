@@ -170,69 +170,81 @@ export type FormErrors = Partial<Record<keyof ReservationForm, string>>
  
 ## 3. Utiliser dans la page (`+page.svelte`)
  
+La page ne fait que charger les données et les passer au composant `Form`. **Elle ne connaît pas Felte.**
+ 
 ```svelte
 <script lang="ts">
-  import { validateReservationForm, reservationTemplate } from '../validation/reservation.validation.ts'
-  import type { ReservationForm } from '../models/Reservation.ts'
+  import { onMount }             from 'svelte';
+  import Form                    from '../Components/Reservation/Form.svelte';
+  import { fetchActiveEvent }    from '../services/EventService.ts';
+  import { fetchAvailableSlots } from '../services/ReservationService.ts';
  
-  // ── Fonction appelée par Felte au submit (après validation réussie)
-  async function handleSubmit(values: ReservationForm) {
-      // values contient les données validées — prêt à envoyer à l'API
-      await postReservation(values)
+  let slots = $state([]);
+ 
+  onMount(async () => {
+    const event = await fetchActiveEvent();
+    slots = await fetchAvailableSlots(event.id);
+  });
+</script>
+ 
+<!-- Form reçoit juste slots — il gère tout le reste -->
+<Form {slots} />
+```
+ 
+---
+ 
+## 4. Composant autonome (`Form.svelte`)
+ 
+`Form.svelte` contient **tout** : la balise `<form>`, Felte, la validation, l'appel API et le message de confirmation. Il ne reçoit qu'une seule prop : `slots`.
+ 
+```svelte
+<script lang="ts">
+  import { validateReservationForm, reservationTemplate } from '../../validation/reservation.validation.ts'
+  import { postReservation } from '../../services/ReservationService.ts'
+  import type { TimeSlot }   from '../../models/TimeSlot.ts'
+ 
+  interface Props { slots: TimeSlot[] }
+  let { slots }: Props = $props();
+ 
+  let selectedStartAt = $state('');
+  const selectedSlot  = $derived(slots.find(s => s.startAt === selectedStartAt));
+ 
+  // ── Soumission — appelée par Felte après validation réussie
+  async function handleSubmit(values) {
+    if (!selectedSlot) { submitError = 'Veuillez choisir une plage horaire.'; return; }
+    await postReservation(values, selectedSlot);
+    submitSuccess = true;
   }
  
   // ── Créer le formulaire Felte
-  // form      : action Svelte à mettre sur <form use:form>
-  // errors    : store réactif des erreurs par champ ($errors.clientFname)
-  // setFields :  modifier un champ programmatiquement (ex: slot sélectionné)
+  // form      → action Svelte à mettre sur <form use:form>
+  // errors    → store réactif des erreurs par champ ($errors.clientFname)
+  // setFields → modifier un champ sans <input> (ex : slot radio)
   const { form, errors, setFields } = validateReservationForm(
-      handleSubmit,
-      reservationTemplate.generate()
-  )
+    handleSubmit,
+    reservationTemplate.generate()
+  );
  
-  // ── Exemple : mettre à jour un champ non-input (slot radio)
-  function handleSlotSelect(slot) {
-      setFields('slot', slot, true) // true = valider immédiatement
+  // ── Synchroniser le slot choisi dans Felte
+  function handleSlotSelect(slot: TimeSlot) {
+    selectedStartAt = slot.startAt;
+    setFields('slot', slot, true); // true = valider immédiatement
   }
 </script>
  
 <!-- use:form connecte Felte au formulaire HTML -->
 <form use:form>
-    <input name="clientFname" type="text" />
-    {#if $errors.clientFname}
-        <span class="err">{$errors.clientFname}</span>
-    {/if}
+  <input name="clientFname" type="text" />
+  {#if $errors.clientFname}
+    <span class="err">{$errors.clientFname}</span>
+  {/if}
  
-    <button type="submit">Soumettre</button>
+  <button type="submit">Confirmer la réservation</button>
 </form>
 ```
  
----
- 
-## 4. Composant enfant avec erreurs (`Form.svelte`)
- 
-Les erreurs sont passées en **props** depuis la page parente. Le composant enfant ne connaît pas Felte — il affiche juste ce qu'il reçoit.
- 
-```svelte
-<!-- src/Components/Reservation/Form.svelte -->
-<script lang="ts">
-  import type { FormErrors } from '../../validation/reservation.validation.ts'
- 
-  interface Props {
-      errors: FormErrors
-  }
-  let { errors }: Props = $props()
-</script>
- 
-<input
-    name="clientFname"
-    type="text"
-    class:invalid={!!errors.clientFname}
-/>
-{#if errors.clientFname}
-    <span class="err">{errors.clientFname}</span>
-{/if}
-```
+> **Pourquoi tout dans `Form.svelte` ?**  
+> Centraliser la logique dans le composant le rend réutilisable et garde `+page.svelte` simple. La page s'occupe uniquement du chargement des données.
  
 > **Règle importante :** L'attribut `name=` sur chaque `<input>` **doit correspondre exactement** au nom du champ dans `ReservationForm`. C'est ce que Felte utilise pour lire et écrire les valeurs.
  
@@ -257,19 +269,19 @@ Sans `setFields`, Felte ne saurait jamais que `slot` a été rempli et la valida
  
 ```
 Utilisateur remplit le formulaire
-        |
+        ↓
 Felte lit les valeurs via name=
-        |
+        ↓
 Clic sur "Soumettre" (type="submit")
-        |
+        ↓
 Felte appelle validate() → Yup vérifie toutes les règles
-        |
+        ↓
     ┌───────────────────────────────┐
-    │ Erreurs ?   $errors mis à   │
+    │ Erreurs ?  →  $errors mis à   │
     │            jour, affichage    │
     │            des messages       │
     │                               │
-    │ Valide  ?    handleSubmit()  │
+    │ Valide  ?  →  handleSubmit()  │
     │            appelé avec values │
     └───────────────────────────────┘
 ```
