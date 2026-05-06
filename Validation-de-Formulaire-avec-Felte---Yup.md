@@ -155,7 +155,7 @@ export const reservationTemplate = {
         clientPhone:     "",
         item:            "",
         itemDescription: "",
-        waiverAccepted:  false,
+        liabilityAccepted:  false,
         slot:            undefined,
     })
 }
